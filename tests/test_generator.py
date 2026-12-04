@@ -1,6 +1,4 @@
 """生成器与模板完整性测试——保证模板永远可用（自检 CI 的本地等价物）"""
-import asyncio
-import json
 import os
 import subprocess
 import sys
@@ -12,8 +10,10 @@ REPO = Path(__file__).resolve().parent.parent
 GENERATOR = REPO / 'generator' / 'init_mcp_server.py'
 # 子进程输出统一 UTF-8（生成器含中文输出，Windows 默认 cp936 会解码失败）
 SUBPROCESS_ENV = {**os.environ, 'PYTHONIOENCODING': 'utf-8'}
-SUBPROCESS_KW = dict(capture_output=True, text=True,
-                     encoding='utf-8', errors='replace', env=SUBPROCESS_ENV)
+SUBPROCESS_KW = {
+    'capture_output': True, 'text': True,
+    'encoding': 'utf-8', 'errors': 'replace', 'env': SUBPROCESS_ENV,
+}
 
 
 @pytest.fixture(scope='module')
