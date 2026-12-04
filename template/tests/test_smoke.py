@@ -23,9 +23,11 @@ def test_protocol_smoke():
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools = await session.list_tools()
-                assert {'echo', 'health'} <= {t.name for t in tools.tools}
+                assert {'echo', 'health', 'fetch_quote'} <= {t.name for t in tools.tools}
                 r = await session.call_tool('echo', {'text': 'ping'})
                 assert json.loads(r.content[0].text) == {'echo': 'ping'}
+                r = await session.call_tool('fetch_quote', {'symbol': 'DEMO'})
+                assert json.loads(r.content[0].text)['symbol'] == 'DEMO'
 
     asyncio.run(run())
 
