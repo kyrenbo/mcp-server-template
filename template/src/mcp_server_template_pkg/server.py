@@ -42,6 +42,53 @@ def _health_impl() -> str:
 
 
 # ---------------------------------------------------------------------------
+# 第二个示例：数据获取类工具 + 三级降级示范（不联网，内存模拟外部源）
+# ---------------------------------------------------------------------------
+
+class DataUnavailableError(Exception):
+    """模拟外部数据源不可得（真实项目中对应 API 超时/限流/断网）"""
+
+
+# 内存模拟数据源（演示用；真实项目替换为 API 客户端）
+_FAKE_QUOTES = {
+    'DEMO': {'price': 42.0, 'change_pct': 1.25},
+    'EXAMPLE': {'price': 7.8, 'change_pct': -0.4},
+}
+
+
+def _fetch_quote_impl(symbol: str) -> str:
+    """数据获取类工具的降级示范：绝不抛异常给模型。
+
+    三级降级：
+    1. 内存命中 → 正常返回
+    2. 未知名 → 结构化错误 {"error": ..., "hint": ...}，模型可自行纠正重试
+    3. 模拟源故障 → {"error": ..., "fallback": ...} 引导模型换路径
+    """
+    text = symbol.strip().upper()
+    if not text:
+        return json.dumps(
+            {'error': '参数错误: symbol 不能为空',
+             'hint': '传入代码，如 DEMO / EXAMPLE'},
+            ensure_ascii=False)
+
+    # 模拟"外部源故障"：以 ! 开头的 symbol 触发降级路径，便于演示
+    if text.startswith('!'):
+        return json.dumps(
+            {'error': '数据源暂时不可得（模拟降级示范）',
+             'fallback': '改用 WebSearch 检索，或稍后重试'},
+            ensure_ascii=False)
+
+    quote = _FAKE_QUOTES.get(text)
+    if quote is None:
+        known = ', '.join(sorted(_FAKE_QUOTES))
+        return json.dumps(
+            {'error': f'未知名: {text}', 'hint': f'演示数据仅含 {known}'},
+            ensure_ascii=False)
+
+    return json.dumps({'symbol': text, **quote}, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------------------
 # MCP 工具注册（薄壳，仅参数转发 + docstring 即模型可见的工具说明）
 # ---------------------------------------------------------------------------
 
@@ -66,6 +113,23 @@ def health() -> str:
         JSON：{"status": "ok"}
     """
     return _health_impl()
+
+
+@mcp.tool()
+def fetch_quote(symbol: str) -> str:
+    """查询模拟行情报价（演示数据获取类工具的降级写法）。
+
+    降级示范：未知名返回结构化错误供模型纠正重试；
+    以 ! 开头的代码触发"数据源不可得"路径返回 fallback 建议。
+    真实项目中将内存模拟替换为外部 API 客户端，降级结构保持不变。
+
+    Args:
+        symbol: 代码（DEMO / EXAMPLE；!开头演示故障路径）
+
+    Returns:
+        JSON：报价 {"symbol","price","change_pct"} 或结构化错误
+    """
+    return _fetch_quote_impl(symbol)
 
 
 def main() -> None:

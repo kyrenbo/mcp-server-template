@@ -1,0 +1,42 @@
+# 常见问题排查表
+
+生成项目后遇到问题时，按此表对症下药。多数条目来自真实踩坑记录。
+
+## 客户端连不上 / "Connection closed"
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| initialize 超时后报 Connection closed | server 启动即崩溃（导入错误/参数错误） | 手动跑 `python -m <pkg>.server` 看真实报错 |
+| 偶发 Connection closed，重试可恢复 | stdio 管道 EOF 未级联 | 模板已内置 EOF 级联；自定义管道时记得客户端关 stdin 要连带关 server stdin |
+| Windows 独有挂起 | Proactor loop 不支持 `connect_read_pipe` | stdin 用线程泵（模板已内置该方案） |
+
+## 工具调用失败
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `Method not found: tools/call` | server 未实现该路由 | 检查 `@mcp.tool()` 装饰器是否遗漏 |
+| 模型不知道有哪些参数 | 工具 docstring 缺失或没写 Args | 补 docstring——它就是模型可见的说明书，模板测试会校验 |
+| 参数全传错了类型 | inputSchema 与 impl 签名不一致 | 薄壳签名即 schema 来源，保持两者一致 |
+
+## 依赖与版本
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `ImportError: FastMCP`（或提示 MCPServer） | 装到了 mcp 2.x（改名不兼容） | 锁定 `mcp>=1.2,<2`（模板默认已锁） |
+| CI 里 `No module named 'data'` 一类的导入失败 | 测试依赖 cwd 隐式命名空间包 | 测试统一用 `sys.path` 注入 + 直接 import（见 AGENTS.md） |
+| CI 与本地 lint 结果不一致 | ruff 版本漂移，新规则只在 CI 生效 | 本地升级 ruff 与 CI 同版本后再 `--fix` |
+
+## 编码问题（Windows 高发）
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| print 中文/emoji 崩溃 `UnicodeEncodeError` | 控制台默认 GBK | 程序入口 `sys.stdout.reconfigure(encoding='utf-8', errors='replace')` |
+| subprocess 输出解码失败 `UnicodeDecodeError` | 子进程输出 UTF-8 而父进程按 GBK 解码 | `subprocess.run(..., encoding='utf-8', errors='replace')` + `PYTHONIOENCODING=utf-8` |
+
+## 模板自检相关（本仓库特有）
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 生成失败 `FileExistsError` | 目标目录非空 | 换 --out 路径或清空目录 |
+| 自检测试报 UTF-8 解码崩溃 | 模板目录混入了 `__pycache__` | 生成器已防御性跳过；清理 `template/**/__pycache__` 后重试 |
+| 生成的项目 pytest 挂 | 模板本身坏了 | 这正是自检 CI 的职责——看 CI 里 bootstrap job 日志 |

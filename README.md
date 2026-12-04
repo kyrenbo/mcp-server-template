@@ -63,7 +63,7 @@ pytest          # 全绿——你现在有一个通过协议测试的 MCP server
 
 ## 🛡️ 内置的最佳实践
 
-全部来自我们维护真实 MCP server 的实战教训（见 [docs/best-practices.md](docs/best-practices.md)）：
+全部来自我们维护真实 MCP server 的实战教训（见 [docs/best-practices.md](docs/best-practices.md) · [排查表](docs/troubleshooting.md)）：
 
 - **impl/薄壳分层** —— 装饰器直接包业务逻辑是 MCP 测试的最大痛点，模板从结构上杜绝
 - **依赖锁定 `mcp<2`** —— 2.x 将 FastMCP 改名为 MCPServer，API 不兼容；升级是迁移项目不是升级依赖
@@ -105,6 +105,6 @@ The generated project ships with an impl/shell layered FastMCP server, unit test
 
 Every CI run on this repo **bootstraps a real project via the generator and runs its tests** — the template can never rot silently.
 
-Best practices baked in come from maintaining real MCP servers: pinned `mcp<2` (2.x renamed FastMCP), impl/shell separation for testability, protocol smoke in CI, and docstring-as-product validation. See [docs/best-practices.md](docs/best-practices.md).
+Best practices baked in come from maintaining real MCP servers: pinned `mcp<2` (2.x renamed FastMCP), impl/shell separation for testability, protocol smoke in CI, and docstring-as-product validation. See [docs/best-practices.md](docs/best-practices.md) · [排查表](docs/troubleshooting.md).
 
 MIT licensed.
