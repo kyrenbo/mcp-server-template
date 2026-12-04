@@ -1,6 +1,4 @@
 """生成器与模板完整性测试——保证模板永远可用（自检 CI 的本地等价物）"""
-import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
