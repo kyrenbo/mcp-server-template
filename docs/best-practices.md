@@ -1,0 +1,65 @@
+# MCP Server 最佳实践
+
+来自维护真实 MCP server 的实战教训。每一条都对应过一次真实的坑。
+
+## 1. impl/薄壳分层（最重要的架构决策）
+
+**反模式**：直接把业务逻辑写进 `@mcp.tool()` 装饰的函数。
+
+问题：装饰后的函数被 SDK 包装，**新旧版本 SDK 行为不同**——有的版本直接返回原函数，有的返回带 `.fn` 属性的包装对象。你的测试会写出一套版本敏感代码。
+
+**正确做法**：
+
+```python
+# 逻辑层：纯 Python，绝不 import mcp，任何版本任何环境都能测
+def _get_weather_impl(city: str) -> str:
+    ...
+
+# 注册层：薄壳，只做转发
+@mcp.tool()
+def get_weather(city: str) -> str:
+    """查询城市天气。..."""
+    return _get_weather_impl(city)
+```
+
+## 2. 依赖锁定 `mcp<2`
+
+mcp Python SDK 2.x 将 `FastMCP` 改名为 `MCPServer`（`mcp.server.mcpserver`），API 不兼容。官方迁移指南自己都建议：**v1 代码请 pin `mcp<2`**。
+
+把升级 2.x 当作一个迁移项目对待（读迁移指南、改导入、跑全量协议测试），而不是顺手升级依赖版本。
+
+## 3. 协议冒烟测试必须进 CI
+
+"单元测试全绿，但 MCP 客户端连不上"是最常见的翻车方式。原因包括：入口脚本没进 PATH、stdio 环境变量丢失、模块导入路径错。这些只有**真实启动进程 + 走协议**才能暴露：
+
+```python
+async def run():
+    params = StdioServerParameters(command="your-server")
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = await session.list_tools()
+            r = await session.call_tool("echo", {"text": "ping"})
+```
+
+注意 Windows 下 `StdioServerParameters` 传 `env` 会**整体替换**环境变量——记得带全 `os.environ` 再改。
+
+## 4. docstring 即产品
+
+工具的 docstring 是模型唯一能读到的说明书。写清楚：参数格式约定、返回 JSON 结构、边界情况行为。模板的注册校验测试会强制检查 docstring 非空。
+
+## 5. 错误返回给模型，不要抛异常
+
+MCP 工具抛异常 → 客户端收到工具级错误，模型看到的是模糊失败。更好的做法是返回结构化错误让模型自己决策：
+
+```json
+{"error": "日期格式无法解析", "supported": ["2026-01-01", "今天", "明天"]}
+```
+
+## 6. Windows × Linux 矩阵
+
+stdio 传输依赖子进程行为，两个平台差异显著（路径分隔符、信号处理、环境变量大小写）。如果你的用户两个平台都有，CI 就两个平台都要测。
+
+## 7. 版本发布用主题制
+
+小步 PR 合并 + 攒够一个主题后统一发版（CHANGELOG + tag + GitHub Release）。发版说明写"用户视角的收益"，不要写 commit 列表。

@@ -1,0 +1,112 @@
+"""init_mcp_server —— 由 mcp-server-template 生成一个新的 MCP Server 项目。
+
+用法：
+    python generator/init_mcp_server.py --name my-awesome-server \
+        --title "My Awesome Server" --author kyrenbo \
+        --description "一句话描述" --out D:/path/to/output
+
+生成后立即得到：可运行的 FastMCP server + 单元测试 + MCP 协议冒烟测试 + CI。
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+from pathlib import Path
+
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent / 'template'
+# 模板中的物理包目录名，生成时替换为用户包名
+TEMPLATE_PKG_DIR = 'mcp_server_template_pkg'
+
+# 文本占位符（内容替换）；目录/标识符占位符单独处理
+TEXT_PLACEHOLDERS = {
+    '{{PKG_NAME}}': None,      # 运行时由 --name 填充
+    '{{SERVER_TITLE}}': None,  # --title
+    '{{AUTHOR}}': None,        # --author
+    '{{YEAR}}': None,          # 当前年份
+    '{{DESCRIPTION}}': None,   # --description
+}
+
+
+def slugify(name: str) -> str:
+    """仓库名 → 合法 Python 包名（小写、下划线）"""
+    pkg = re.sub(r'[^a-z0-9_]+', '_', name.strip().lower()).strip('_')
+    if not pkg or pkg[0].isdigit():
+        pkg = f'_{pkg}' if pkg else 'mcp_server'
+    return pkg
+
+
+def render_text(text: str, placeholders: dict) -> str:
+    for key, value in placeholders.items():
+        text = text.replace(key, value)
+    return text
+
+
+def init_server(name: str, out: Path, author: str = 'your-name',
+                title: str = '', description: str = 'An MCP server',
+                year: str = '2026') -> Path:
+    """生成一个新 MCP server 项目到 out 目录。
+
+    Returns:
+        生成的项目根目录
+    """
+    if not TEMPLATE_DIR.is_dir():
+        raise FileNotFoundError(f'模板目录不存在: {TEMPLATE_DIR}')
+
+    pkg = slugify(name)
+    title = title or name
+    placeholders = {
+        '{{PKG_NAME}}': pkg,
+        '{{SERVER_TITLE}}': title,
+        '{{AUTHOR}}': author,
+        '{{YEAR}}': year,
+        '{{DESCRIPTION}}': description,
+    }
+
+    # 项目目录保持用户输入的命名形式（如连字符仓库名），src 包名用合法标识符
+    target = (out / name.strip()).resolve()
+    if target.exists() and any(target.iterdir()):
+        raise FileExistsError(f'目标目录已存在且非空: {target}')
+
+    copied = 0
+    for src in sorted(TEMPLATE_DIR.rglob('*')):
+        rel = src.relative_to(TEMPLATE_DIR)
+        if src.is_dir():
+            continue
+        # 物理包目录名 → 用户包名；文本占位符 → 用户值
+        parts = [pkg if part == TEMPLATE_PKG_DIR else part for part in rel.parts]
+        dest = target.joinpath(*parts)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(render_text(src.read_text(encoding='utf-8'), placeholders),
+                        encoding='utf-8', newline='\n')
+        copied += 1
+
+    if copied == 0:
+        raise RuntimeError('模板目录为空，生成失败')
+    return target
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description='由 mcp-server-template 生成一个 FastMCP server 项目')
+    parser.add_argument('--name', required=True,
+                        help='项目名（英文/数字/连字符，如 my-awesome-server）')
+    parser.add_argument('--title', default='',
+                        help='显示名（默认同 --name）')
+    parser.add_argument('--author', default='your-name', help='作者名')
+    parser.add_argument('--description', default='An MCP server built from mcp-server-template',
+                        help='一句话描述')
+    parser.add_argument('--out', default='.', help='输出目录（默认当前目录）')
+    args = parser.parse_args()
+
+    target = init_server(args.name, Path(args.out), author=args.author,
+                         title=args.title, description=args.description)
+    print(f'✅ 已生成: {target}')
+    print(f'   下一步:')
+    print(f'   cd {target.name}')
+    print(f'   pip install -e .[dev] && pytest')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "{{PKG_NAME}}"
+version = "0.1.0"
+description = "{{DESCRIPTION}}"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "{{AUTHOR}}" }]
+keywords = ["mcp", "model-context-protocol", "fastmcp", "ai-tools"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    # mcp 2.x 将 FastMCP 改名为 MCPServer（API 不兼容），
+    # 迁移 2.x 前锁定 1.x（官方迁移指南同样建议 pin mcp<2）
+    "mcp>=1.2.0,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "ruff>=0.4"]
+
+[project.scripts]
+{{PKG_NAME}} = "{{PKG_NAME}}.server:main"
+
+[project.urls]
+Homepage = "https://github.com/{{AUTHOR}}/{{PKG_NAME}}"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C4"]
+ignore = [
+    # 中文全角标点为刻意使用
+    "RUF001", "RUF002", "RUF003",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

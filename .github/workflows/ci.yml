@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  self-test:
+    name: Template self-test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # 生成项目的协议冒烟测试需要 mcp SDK
+      - name: Install
+        run: python -m pip install "mcp>=1.2,<2" pytest ruff
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      # 这一步内部会：真实生成一个项目 → 在生成的项目里跑 pytest（含协议冒烟）
+      - name: Generator self-check
+        run: pytest tests/ -v
+
+  bootstrap:
+    name: Bootstrap generated project end-to-end
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate a new project
+        run: |
+          python generator/init_mcp_server.py --name ci-demo-server \
+            --title "CI Demo" --author ci --description "bootstrapped in CI" \
+            --out ./gen
+
+      # 生成的项目独立安装依赖并跑测试——模拟真实用户的完整路径
+      - name: Install generated project
+        run: python -m pip install -e ./gen/ci-demo-server[dev]
+
+      - name: Test generated project
+        run: pytest ./gen/ci-demo-server/tests/ -v
