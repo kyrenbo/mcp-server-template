@@ -74,6 +74,9 @@ def init_server(name: str, out: Path, author: str = 'your-name',
         rel = src.relative_to(TEMPLATE_DIR)
         if src.is_dir():
             continue
+        # 防御：跳过编译缓存等非模板产物（py_compile 意外生成会污染模板）
+        if '__pycache__' in rel.parts or src.suffix == '.pyc':
+            continue
         # 物理包目录名 → 用户包名；文本占位符 → 用户值
         parts = [pkg if part == TEMPLATE_PKG_DIR else part for part in rel.parts]
         dest = target.joinpath(*parts)
