@@ -32,6 +32,8 @@ Homepage = "https://github.com/kyrenbo/mcp-server-template"
 [tool.ruff]
 line-length = 110
 target-version = "py310"
+# template/ 内含占位符文件（非法 TOML/Python），由生成的项目自己负责 lint
+extend-exclude = ["template"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C4"]
