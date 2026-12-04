@@ -13,6 +13,8 @@
 1. **占位符体系**：模板文件用 `{{PKG_NAME}}` / `{{SERVER_TITLE}}` / `{{AUTHOR}}` / `{{YEAR}}` / `{{DESCRIPTION}}`；物理包目录名固定为 `mcp_server_template_pkg`（生成时整目录改名为用户包名）。GitHub Actions 的 `${{ }}` 是合法语法不是占位符，测试断言会排除 `$` 前缀。
 2. **自检测试的代价**：`tests/test_generator.py::TestGeneratedProjectRuns` 会 subprocess 真实生成项目并跑 pytest（含 MCP 协议冒烟），耗时约 5 秒——这是本仓库的价值所在，不要为了提速删掉它。
 3. **generator 依赖 template/**：两者必须同仓库同 commit，生成器单独发布不可行。
+4. **模板目录禁止跑 py_compile**：会在 template/ 生成 __pycache__ 污染模板（生成器已防御性跳过，但别制造垃圾）。验证模板语法用自检测试（真实生成后编译）。
+5. **排查文档**：用户侧问题先查 docs/troubleshooting.md。
 
 ## 约定
 
