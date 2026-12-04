@@ -107,9 +107,10 @@ class TestListExamples:
     """--list-examples 功能（列出模板内置示例工具）"""
 
     def test_lists_all_examples(self, capsys):
-        from generator.init_mcp_server import list_examples
-        import io
         import contextlib
+        import io
+
+        from generator.init_mcp_server import list_examples
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             list_examples()

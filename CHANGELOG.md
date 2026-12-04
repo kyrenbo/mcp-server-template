@@ -6,6 +6,8 @@
 
 ### 后续迭代（Unreleased 分支累积）
 
+- 生成器 `--list-examples`：列出模板内置示例工具（echo/health/fetch_quote）
+
 - fetch_quote 示例工具：数据获取类三级降级示范（未知名 hint / 故障 fallback）
 - docs/troubleshooting.md：常见问题排查表
 - 生成器防御性跳过 __pycache__/.pyc

@@ -15,6 +15,7 @@
 3. **generator 依赖 template/**：两者必须同仓库同 commit，生成器单独发布不可行。
 4. **模板目录禁止跑 py_compile**：会在 template/ 生成 __pycache__ 污染模板（生成器已防御性跳过，但别制造垃圾）。验证模板语法用自检测试（真实生成后编译）。
 5. **排查文档**：用户侧问题先查 docs/troubleshooting.md。
+6. **示例工具清单**：generator/init_mcp_server.py 的 EXAMPLES 常量与模板实际工具必须同步维护（新增示例工具时两处都改）。
 
 ## 约定
 
