@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from pathlib import Path
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / 'template'
@@ -87,6 +88,10 @@ def init_server(name: str, out: Path, author: str = 'your-name',
 
 
 def main() -> None:
+    # Windows 控制台默认 GBK，无法编码 emoji/部分中文 → 强制 UTF-8
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
     parser = argparse.ArgumentParser(
         description='由 mcp-server-template 生成一个 FastMCP server 项目')
     parser.add_argument('--name', required=True,
@@ -101,7 +106,7 @@ def main() -> None:
 
     target = init_server(args.name, Path(args.out), author=args.author,
                          title=args.title, description=args.description)
-    print(f'✅ 已生成: {target}')
+    print(f'[OK] 已生成: {target}')
     print('   下一步:')
     print(f'   cd {target.name}')
     print('   pip install -e .[dev] && pytest')
