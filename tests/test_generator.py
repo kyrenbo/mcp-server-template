@@ -1,4 +1,7 @@
 """生成器与模板完整性测试——保证模板永远可用（自检 CI 的本地等价物）"""
+import asyncio
+import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -7,6 +10,10 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 GENERATOR = REPO / 'generator' / 'init_mcp_server.py'
+# 子进程输出统一 UTF-8（生成器含中文输出，Windows 默认 cp936 会解码失败）
+SUBPROCESS_ENV = {**os.environ, 'PYTHONIOENCODING': 'utf-8'}
+SUBPROCESS_KW = dict(capture_output=True, text=True,
+                     encoding='utf-8', errors='replace', env=SUBPROCESS_ENV)
 
 
 @pytest.fixture(scope='module')
@@ -17,7 +24,7 @@ def generated(tmp_path_factory):
         [sys.executable, str(GENERATOR), '--name', 'demo-server',
          '--title', 'Demo Server', '--author', 'tester',
          '--description', '演示项目', '--out', str(out)],
-        capture_output=True, text=True, timeout=60)
+        timeout=60, **SUBPROCESS_KW)
     assert result.returncode == 0, result.stderr
     return out / 'demo-server'
 
@@ -50,26 +57,27 @@ class TestGenerator:
     def test_duplicate_name_rejected(self, tmp_path):
         result = subprocess.run(
             [sys.executable, str(GENERATOR), '--name', 'dup-server', '--out', str(tmp_path)],
-            capture_output=True, text=True, timeout=60)
+            timeout=60, **SUBPROCESS_KW)
         assert result.returncode == 0
         # 再生成同名 → 报错退出
         again = subprocess.run(
             [sys.executable, str(GENERATOR), '--name', 'dup-server', '--out', str(tmp_path)],
-            capture_output=True, text=True, timeout=60)
-        assert again.returncode != 0 and '已存在' in (again.stderr + again.stdout)
+            timeout=60, **SUBPROCESS_KW)
+        assert again.returncode != 0
+        assert '已存在' in (again.stderr + again.stdout)
 
 
 class TestGeneratedProjectRuns:
     """终极自检：在生成的项目里真实跑 pytest（含 MCP 协议冒烟）"""
 
     def test_generated_project_pytest_passes(self, generated):
-        env_python = sys.executable
+        env = {**SUBPROCESS_ENV, 'PYTHONPATH': str(generated / 'src'),
+               'PYTHONDONTWRITEBYTECODE': '1'}
         result = subprocess.run(
-            [env_python, '-m', 'pytest', 'tests/', '-q', '--no-header', '-x'],
-            cwd=generated, capture_output=True, text=True, timeout=180,
-            env={**__import__('os').environ,
-                 'PYTHONPATH': str(generated / 'src'),
-                 'PYTHONDONTWRITEBYTECODE': '1'})
+            [sys.executable, '-m', 'pytest', 'tests/', '-q', '--no-header', '-x'],
+            cwd=generated, timeout=180,
+            capture_output=True, text=True, encoding='utf-8',
+            errors='replace', env=env)
         assert result.returncode == 0, (
             f"生成项目的测试失败:\n{result.stdout[-2000:]}\n{result.stderr[-1000:]}")
 
@@ -80,5 +88,16 @@ class TestGeneratedProjectRuns:
              'import sys; sys.path.insert(0, "src");'
              'from demo_server.server import _echo_impl;'
              'import json; print(json.loads(_echo_impl("hi"))["echo"])'],
-            cwd=generated, capture_output=True, text=True, timeout=60)
+            cwd=generated, timeout=60,
+            capture_output=True, text=True, encoding='utf-8',
+            errors='replace', env=SUBPROCESS_ENV)
         assert result.returncode == 0 and result.stdout.strip() == 'hi'
+
+
+def test_template_server_imports_clean():
+    """模板 server 本身可编译且 impl 层不依赖 mcp（分层铁律）"""
+    src = (REPO / 'template' / 'src' / 'mcp_server_template_pkg' / 'server.py')
+    code = src.read_text(encoding='utf-8')
+    compile(code, 'server.py', 'exec')
+    impl_section = code.split('def _echo_impl')[1].split('@mcp.tool()')[0]
+    assert 'import mcp' not in impl_section and 'from mcp' not in impl_section
