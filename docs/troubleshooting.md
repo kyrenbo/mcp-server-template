@@ -33,6 +33,13 @@
 | print 中文/emoji 崩溃 `UnicodeEncodeError` | 控制台默认 GBK | 程序入口 `sys.stdout.reconfigure(encoding='utf-8', errors='replace')` |
 | subprocess 输出解码失败 `UnicodeDecodeError` | 子进程输出 UTF-8 而父进程按 GBK 解码 | `subprocess.run(..., encoding='utf-8', errors='replace')` + `PYTHONIOENCODING=utf-8` |
 
+## 安装与打包
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `pip install -e .` 报 "Multiple top-level packages discovered" | 仓库顶层多目录（src/docs/tests）触发 setuptools flat-layout 保护 | pyproject 显式声明 `[tool.setuptools] packages = []`（Skill/模板类项目）或改 src-layout |
+| 生成的项目 `pip install` 失败 | 占位符残留使 pyproject 非法 TOML | 用 `--list-examples` 与自检测试定位；不要手改模板占位符 |
+
 ## 模板自检相关（本仓库特有）
 
 | 现象 | 原因 | 处理 |
