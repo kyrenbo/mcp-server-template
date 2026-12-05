@@ -101,3 +101,35 @@ def test_template_server_imports_clean():
     compile(code, 'server.py', 'exec')
     impl_section = code.split('def _echo_impl')[1].split('@mcp.tool()')[0]
     assert 'import mcp' not in impl_section and 'from mcp' not in impl_section
+
+
+class TestListExamples:
+    """--list-examples 功能（列出模板内置示例工具）"""
+
+    def test_lists_all_examples(self, capsys):
+        import contextlib
+        import io
+
+        from generator.init_mcp_server import list_examples
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            list_examples()
+        out = buf.getvalue()
+        for name in ('echo', 'health', 'fetch_quote'):
+            assert name in out, f'缺少示例 {name}'
+
+    def test_cli_flag(self):
+        result = subprocess.run(
+            [sys.executable, str(GENERATOR), '--list-examples'],
+            capture_output=True, text=True, timeout=60,
+            encoding='utf-8', errors='replace', env=SUBPROCESS_ENV)
+        assert result.returncode == 0
+        assert 'fetch_quote' in result.stdout
+
+    def test_name_not_required_with_flag(self):
+        """--list-examples 时不需要 --name（此前的必填约束已放宽）"""
+        result = subprocess.run(
+            [sys.executable, str(GENERATOR), '--list-examples'],
+            capture_output=True, text=True, timeout=60,
+            encoding='utf-8', errors='replace', env=SUBPROCESS_ENV)
+        assert result.returncode == 0

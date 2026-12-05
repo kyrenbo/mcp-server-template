@@ -19,6 +19,14 @@ TEMPLATE_DIR = Path(__file__).resolve().parent.parent / 'template'
 # 模板中的物理包目录名，生成时替换为用户包名
 TEMPLATE_PKG_DIR = 'mcp_server_template_pkg'
 
+# 模板内置示例工具清单（新增示例工具时同步维护）
+EXAMPLES = [
+    ('echo', '回显输入文本——最小工具示范（impl/薄壳分层起点）'),
+    ('health', '健康检查——server 状态探针'),
+    ('fetch_quote', '模拟行情报价——数据获取类工具的三级降级示范'
+                    '（命中/结构化错误+hint/故障 fallback）'),
+]
+
 # 文本占位符（内容替换）；目录/标识符占位符单独处理
 TEXT_PLACEHOLDERS = {
     '{{PKG_NAME}}': None,      # 运行时由 --name 填充
@@ -90,6 +98,16 @@ def init_server(name: str, out: Path, author: str = 'your-name',
     return target
 
 
+def list_examples() -> None:
+    """打印模板内置的示例工具清单"""
+    print('模板内置示例工具：')
+    print()
+    for name, desc in EXAMPLES:
+        print(f'  {name:<14} {desc}')
+    print()
+    print('生成项目后以上工具开箱可用；真实业务请替换 impl 层逻辑。')
+
+
 def main() -> None:
     # Windows 控制台默认 GBK，无法编码 emoji/部分中文 → 强制 UTF-8
     if hasattr(sys.stdout, 'reconfigure'):
@@ -97,7 +115,9 @@ def main() -> None:
         sys.stderr.reconfigure(encoding='utf-8', errors='replace')
     parser = argparse.ArgumentParser(
         description='由 mcp-server-template 生成一个 FastMCP server 项目')
-    parser.add_argument('--name', required=True,
+    parser.add_argument('--list-examples', action='store_true',
+                        help='列出模板内置的示例工具后退出')
+    parser.add_argument('--name', required=False,
                         help='项目名（英文/数字/连字符，如 my-awesome-server）')
     parser.add_argument('--title', default='',
                         help='显示名（默认同 --name）')
@@ -106,6 +126,13 @@ def main() -> None:
                         help='一句话描述')
     parser.add_argument('--out', default='.', help='输出目录（默认当前目录）')
     args = parser.parse_args()
+
+    if args.list_examples:
+        list_examples()
+        return
+
+    if not args.name:
+        parser.error('--name 必填（或使用 --list-examples 查看示例）')
 
     target = init_server(args.name, Path(args.out), author=args.author,
                          title=args.title, description=args.description)
