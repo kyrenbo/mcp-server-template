@@ -103,7 +103,7 @@ python generator/init_mcp_server.py --name my-server --out .
 
 The generated project ships with an impl/shell layered FastMCP server, unit tests, an **end-to-end protocol smoke test** (real process, stdio transport, initialize → list_tools → call_tool), GitHub Actions matrix CI, and an AGENTS.md for AI coding assistants.
 
-Every CI run on this repo **bootstraps a real project via the generator and runs its tests** — the template can never rot silently.
+Every CI run on this repo **bootstraps a real project via the generator and runs its tests** — the template can never rot silently. Use `--list-examples` to preview built-in example tools (echo / health / fetch_quote).
 
 Best practices baked in come from maintaining real MCP servers: pinned `mcp<2` (2.x renamed FastMCP), impl/shell separation for testability, protocol smoke in CI, and docstring-as-product validation. See [docs/best-practices.md](docs/best-practices.md) · [排查表](docs/troubleshooting.md).
 
