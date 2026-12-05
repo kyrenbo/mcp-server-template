@@ -14,7 +14,7 @@
 2. **自检测试的代价**：`tests/test_generator.py::TestGeneratedProjectRuns` 会 subprocess 真实生成项目并跑 pytest（含 MCP 协议冒烟），耗时约 5 秒——这是本仓库的价值所在，不要为了提速删掉它。
 3. **generator 依赖 template/**：两者必须同仓库同 commit，生成器单独发布不可行。
 4. **模板目录禁止跑 py_compile**：会在 template/ 生成 __pycache__ 污染模板（生成器已防御性跳过，但别制造垃圾）。验证模板语法用自检测试（真实生成后编译）。
-5. **排查文档**：用户侧问题先查 docs/troubleshooting.md。
+5. **排查文档**：用户侧问题先查 docs/troubleshooting.md；本仓库自身踩的新坑也要回填到排查表。
 
 ## 约定
 
