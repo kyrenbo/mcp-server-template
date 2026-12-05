@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-server-template"
-version = "0.1.0"
+version = "0.2.0"
 description = "一条命令生成生产级 MCP Server 项目骨架 / Scaffold production-ready MCP servers with CI-verified templates"
 readme = "README.md"
 requires-python = ">=3.10"

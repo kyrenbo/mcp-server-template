@@ -1,5 +1,21 @@
 # 更新日志
 
+## [0.2.0] - 2026-12-05
+
+累积迭代发布。
+
+### 新增
+- **fetch_quote 示例工具**：数据获取类三级降级示范（未知名 hint / 模拟故障 fallback），不联网
+- **--list-examples**：生成器列出模板内置示例工具（echo/health/fetch_quote）
+- **docs/troubleshooting.md**：四类常见问题排查表（连接失败/工具调用/依赖版本/编码问题）
+
+### 修复
+- 生成器跳过 `__pycache__`/`.pyc`：py_compile 校验模板时意外生成的缓存会污染模板（UTF-8 解码崩溃）
+- AGENTS.md 补充模板卫生与示例清单同步约定
+
+[0.2.0]: https://github.com/kyrenbo/mcp-server-template/compare/v0.1.0...v0.2.0
+
+
 ## [0.1.0] - 2026-12-04
 
 首个发布版本。
