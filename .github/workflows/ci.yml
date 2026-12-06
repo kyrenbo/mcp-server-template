@@ -32,7 +32,7 @@ jobs:
 
       # 这一步内部会：真实生成一个项目 → 在生成的项目里跑 pytest（含协议冒烟）
       - name: Generator self-check
-        run: pytest tests/ -v
+        run: python -m pytest tests/ -v
 
   bootstrap:
     name: Bootstrap generated project end-to-end
