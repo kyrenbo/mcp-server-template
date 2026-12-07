@@ -28,8 +28,9 @@ python generator/init_mcp_server.py --name my-server --out .
 | 组件 | 说明 |
 | --- | --- |
 | **FastMCP server** | impl/薄壳分层架构：业务逻辑可脱离 MCP 环境单测（`_<tool>_impl` 普通函数 + `@mcp.tool()` 转发薄壳） |
-| **两个示例工具** | `echo` / `health`，替换成你的真实业务 |
-| **单元测试** | impl 层测试 + 工具注册校验（含 docstring 完整性检查） |
+| **三个示例工具** | `echo` / `health` / `fetch_quote`（数据获取类三级降级示范：hint/fallback 结构化错误），替换成你的真实业务 |
+| **MCP 三原语示范** | resources（`info://server` 静态 + `quote://{symbol}` 模板资源）+ prompts（`analyze_quote` 先取数后解读纪律） |
+| **单元测试** | impl 层测试 + 三原语注册校验（含 docstring 完整性检查） |
 | **协议冒烟测试** | 真实启动 server 进程、走 MCP 协议 `initialize → list_tools → call_tool` 全链路 |
 | **GitHub Actions CI** | Ubuntu/Windows × Python 3.10-3.13 矩阵 |
 | **AGENTS.md** | AI 编码助手（Claude Code/Codex/Cursor）打开仓库即懂约定 |

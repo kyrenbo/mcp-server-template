@@ -56,3 +56,38 @@ class TestToolRegistration:
         tools = asyncio.run(server.mcp.list_tools())
         for t in tools:
             assert (t.description or '').strip(), f'工具 {t.name} 缺少 docstring'
+
+
+class TestResourceImpls:
+    def test_server_info_lists_capabilities(self):
+        info = json.loads(server._server_info_impl())
+        assert info['version'] == server.SERVER_VERSION
+        assert set(info['tools']) == {'echo', 'health', 'fetch_quote'}
+        assert 'info://server' in info['resources']
+
+    def test_quote_resource_known_symbol(self):
+        result = json.loads(server._quote_resource_impl('demo'))
+        assert result['symbol'] == 'DEMO' and 'price' in result
+
+    def test_quote_resource_unknown_structured_error(self):
+        result = json.loads(server._quote_resource_impl('ghost'))
+        assert 'error' in result and 'hint' in result   # 资源同样不抛异常
+
+
+class TestPrimitiveRegistration:
+    def test_resources_registered(self):
+        resources = asyncio.run(server.mcp.list_resources())
+        assert 'info://server' in [str(r.uri) for r in resources]
+
+    def test_resource_templates_registered(self):
+        templates = asyncio.run(server.mcp.list_resource_templates())
+        assert 'quote://{symbol}' in [t.uriTemplate for t in templates]
+
+    def test_prompts_registered(self):
+        prompts = asyncio.run(server.mcp.list_prompts())
+        assert 'analyze_quote' in [p.name for p in prompts]
+
+    def test_prompt_instructs_no_fabrication(self):
+        """prompt 必须传达「先取数、禁止编造」的纪律"""
+        text = server._analyze_quote_prompt_impl('demo')
+        assert 'fetch_quote' in text and ('编造' in text or '不要凭记忆' in text)
