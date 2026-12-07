@@ -1,5 +1,11 @@
 # 更新日志
 
+## [Unreleased]
+
+### 新增
+- **模板 MCP 三原语补齐**：resources（`info://server` 静态自描述 + `quote://{symbol}` 参数化模板资源）与 prompts（`analyze_quote`——先取数后解读、禁止编造、结构化错误按 hint 处理）
+- **模板测试扩容**：三原语注册断言（list_resources/list_resource_templates/list_prompts）+ impl 级结构化错误契约
+
 ## [0.2.0] - 2026-12-05
 
 累积迭代发布。
