@@ -89,6 +89,38 @@ def _fetch_quote_impl(symbol: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# 第三个示例：MCP Resources 原语（静态资源 + 参数化模板资源）
+# 资源=可订阅的只读数据；与工具的区别：工具是模型主动调用做动作，
+# 资源是客户端可拉取/订阅的数据面。
+# ---------------------------------------------------------------------------
+
+SERVER_VERSION = '0.1.0'
+
+
+def _server_info_impl() -> str:
+    """静态资源实现：server 自描述信息（客户端发现能力的机器可读清单）"""
+    return json.dumps({
+        'name': '{{SERVER_TITLE}}',
+        'version': SERVER_VERSION,
+        'tools': ['echo', 'health', 'fetch_quote'],
+        'resources': ['info://server', 'quote://{symbol}'],
+        'prompts': ['analyze_quote'],
+    }, ensure_ascii=False)
+
+
+def _quote_resource_impl(symbol: str) -> str:
+    """模板资源实现：按代码取报价（数据面；与 fetch_quote 工具共用数据源）"""
+    text = (symbol or '').strip().upper()
+    quote = _FAKE_QUOTES.get(text)
+    if quote is None:
+        return json.dumps(
+            {'error': f'未知名: {text}',
+             'hint': '资源 URI 形如 quote://DEMO'},
+            ensure_ascii=False)
+    return json.dumps({'symbol': text, **quote}, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------------------
 # MCP 工具注册（薄壳，仅参数转发 + docstring 即模型可见的工具说明）
 # ---------------------------------------------------------------------------
 
@@ -130,6 +162,49 @@ def fetch_quote(symbol: str) -> str:
         JSON：报价 {"symbol","price","change_pct"} 或结构化错误
     """
     return _fetch_quote_impl(symbol)
+
+
+@mcp.resource('info://server',
+              name='server 自描述',
+              description='server 名称/版本/能力清单（机器可读）',
+              mime_type='application/json')
+def server_info() -> str:
+    """info://server —— 静态资源：server 自描述"""
+    return _server_info_impl()
+
+
+@mcp.resource('quote://{symbol}',
+              name='行情报价资源',
+              description='按代码取模拟报价（模板资源，URI 形如 quote://DEMO）',
+              mime_type='application/json')
+def quote_resource(symbol: str) -> str:
+    """quote://{symbol} —— 模板资源：参数化数据面"""
+    return _quote_resource_impl(symbol)
+
+
+# ---------------------------------------------------------------------------
+# 第四个示例：MCP Prompts 原语（可复用对话模板）
+# prompt=预置的提问框架；事实由本 server 的工具/资源提供，模型负责解读。
+# ---------------------------------------------------------------------------
+
+def _analyze_quote_prompt_impl(symbol: str) -> str:
+    """拼假引导模板：让模型先取数再解读（数据获取与解读职责分离）"""
+    return f"""请分析 {symbol.strip().upper()} 的最新报价。
+
+步骤：
+1. 调用 fetch_quote 工具获取 {symbol.strip().upper()} 的报价（不要凭记忆编造价格）
+2. 解读价格与涨跌幅的含义
+3. 若工具返回结构化错误（error 字段），按 hint/fallback 建议处理，不要重复重试"""
+
+
+@mcp.prompt()
+def analyze_quote(symbol: str) -> str:
+    """生成行情解读提示：先取数后解读，禁止编造数据。
+
+    Args:
+        symbol: 代码（DEMO / EXAMPLE）
+    """
+    return _analyze_quote_prompt_impl(symbol)
 
 
 def main() -> None:
