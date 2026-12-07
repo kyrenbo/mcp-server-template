@@ -70,6 +70,7 @@ pytest          # 全绿——你现在有一个通过协议测试的 MCP server
 - **依赖锁定 `mcp<2`** —— 2.x 将 FastMCP 改名为 MCPServer，API 不兼容；升级是迁移项目不是升级依赖
 - **协议冒烟测试进 CI** —— "单测全绿但客户端连不上"是 MCP 开发最常见的坑
 - **docstring 即产品** —— 工具说明是模型可见的，模板强制校验其存在
+- **三原语都要给范本** —— resources/prompts 与 tools 一起给出最小实现：事实由 server 计算，模型只做规划/解读
 - **Windows × Linux 矩阵** —— stdio 子进程行为在两个平台差异很大
 
 ## 🤖 自检 CI：模板永不腐烂

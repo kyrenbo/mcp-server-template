@@ -63,3 +63,16 @@ stdio 传输依赖子进程行为，两个平台差异显著（路径分隔符�
 ## 7. 版本发布用主题制
 
 小步 PR 合并 + 攒够一个主题后统一发版（CHANGELOG + tag + GitHub Release）。发版说明写"用户视角的收益"，不要写 commit 列表。
+
+## 8. 三原语都要给范本（tools/resources/prompts）
+
+只有 tools 的模板教不会用户用另外两类原语。模板内每个原语都给了
+最小范本：
+
+- **resources**：`info://server`（静态自描述）+ `quote://{symbol}`
+  （参数化模板资源）——数据面与动作面（tools）分离
+- **prompts**：`analyze_quote`——事实由 server 的工具/资源提供，
+  prompt 只负责"先取数后解读"的任务框架；把降级纪律（结构化错误
+  按 hint 处理）带进对话模板层
+
+原则：**事实由 server 计算，模型只做规划/解读，不推断任何数据。**
