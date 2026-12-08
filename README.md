@@ -54,6 +54,7 @@ python generator/init_mcp_server.py \
 cd ../my-awesome-server
 pip install -e .[dev]
 pytest          # 全绿——你现在有一个通过协议测试的 MCP server
+docker build -t my-awesome-server .   # 可选：开箱即容器化（非 root、层缓存友好）
 ```
 
 接入 AI 客户端（Claude Desktop / Qoder / Cursor 等）：
