@@ -1,10 +1,13 @@
 # 更新日志
 
-## [Unreleased]
+## [0.4.0] - 2026-12-09
+
+主题发布：「Docker 交付」——生成的项目第一天就能 `docker build`。
 
 ### 新增
 - **模板 Docker 交付**：Dockerfile（python:3.12-slim 非 root 运行、依赖清单层缓存友好）+ .dockerignore——`{{PKG_NAME}}` 占位符随生成器替换，生成即可 `docker build`
 - 生成项目 README 新增「Docker 部署」章节（build/run + supergateway 网桥转 SSE/WS 示例）
+- docs/best-practices.md 新增第 9 条「交付形态在第一天就备好」：容器入口与 pyproject 入口一致性由生成链路测试锁住
 - 生成链路测试：Dockerfile 复制/占位符替换/ENTRYPOINT 与 pyproject 入口一致防漂移（10 → 12 tests）
 
 ## [0.3.0] - 2026-12-08
