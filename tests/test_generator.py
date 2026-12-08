@@ -47,6 +47,26 @@ class TestGenerator:
                 leftover = re.findall(r"(?<!\$)\{\{[A-Z_]+\}\}", content)
                 assert not leftover, f'{f.name} 残留占位符: {leftover}'
 
+    def test_dockerfile_generated_with_pkg_name(self, generated):
+        """Docker 交付：Dockerfile/.dockerignore 必须随项目生成且占位符已替换"""
+        import re
+        dockerfile = (generated / 'Dockerfile').read_text(encoding='utf-8')
+        assert 'FROM python:3.12-slim' in dockerfile
+        assert '{{PKG_NAME}}' not in dockerfile, 'Dockerfile 残留占位符'
+        assert (generated / '.dockerignore').exists()
+        match = re.search(r'ENTRYPOINT \["python", "-m", "([^"]+)"\]', dockerfile)
+        assert match, 'ENTRYPOINT 格式不符'
+        assert match.group(1) == 'demo_server.server'
+
+    def test_entrypoint_matches_pyproject_scripts(self, generated):
+        """ENTRYPOINT 模块路径必须与 pyproject 入口一致（防两处漂移）"""
+        dockerfile = (generated / 'Dockerfile').read_text(encoding='utf-8')
+        pyproject = (generated / 'pyproject.toml').read_text(encoding='utf-8')
+        entry_line = next(line for line in dockerfile.splitlines()
+                          if line.startswith('ENTRYPOINT'))
+        module = entry_line.split('"')[5]   # ENTRYPOINT ["python", "-m", "<module>"]
+        assert module in pyproject, f'pyproject 未引用入口模块 {module}'
+
     def test_slugs_are_valid_identifiers(self, generated):
         """包名必须是合法标识符（连字符已转下划线）"""
         pkg_dir = generated / 'src' / 'demo_server'
