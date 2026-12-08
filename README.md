@@ -88,7 +88,8 @@ pytest tests/ -q   # 6 个测试：生成结构/占位符清零/标识符合法�
 
 ## 🔄 版本历史
 
-详见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **v0.4.0「Docker 交付」**（2026-12-09）——生成即可 `docker build`。
+完整历史详见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 📄 许可证
 
