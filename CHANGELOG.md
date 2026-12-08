@@ -1,5 +1,12 @@
 # 更新日志
 
+## [Unreleased]
+
+### 新增
+- **模板 Docker 交付**：Dockerfile（python:3.12-slim 非 root 运行、依赖清单层缓存友好）+ .dockerignore——`{{PKG_NAME}}` 占位符随生成器替换，生成即可 `docker build`
+- 生成项目 README 新增「Docker 部署」章节（build/run + supergateway 网桥转 SSE/WS 示例）
+- 生成链路测试：Dockerfile 复制/占位符替换/ENTRYPOINT 与 pyproject 入口一致防漂移（10 → 12 tests）
+
 ## [0.3.0] - 2026-12-08
 
 主题发布：「三原语齐备」——生成的项目自带 tools/resources/prompts 全部范本。
