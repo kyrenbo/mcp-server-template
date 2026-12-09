@@ -8,6 +8,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write   # softprops 建 Release 需要 GITHUB_TOKEN 写权限（默认只读 403）
+
 jobs:
   bundle-release:
     name: Pack generator bundle and attach
