@@ -1,6 +1,8 @@
 # 更新日志
 
-## [Unreleased]
+## [0.5.0] - 2026-12-10
+
+主题发布：「启动横幅」——生成的 server 带身份横幅，脚本场景可关。
 
 ### 新增
 - **生成器 `--banner`**：server 启动横幅副文本（默认回退 `--title`）——模板 server 启动时打 **stderr**（stdout 是 JSON-RPC 数据通道，日志混入会被客户端判污染帧）；`--no-banner` 关闭；`{{BANNER_TEXT}}` 占位符随生成器替换（12 → 15 tests）
