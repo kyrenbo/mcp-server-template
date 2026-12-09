@@ -49,6 +49,7 @@ python generator/init_mcp_server.py \
     --title "My Awesome Server" \
     --author your-name \
     --description "一句话描述" \
+    --banner "内网演示环境专用" \
     --out ../
 
 cd ../my-awesome-server
