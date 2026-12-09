@@ -1,5 +1,10 @@
 # 更新日志
 
+## [Unreleased]
+
+### 新增
+- **生成器 `--banner`**：server 启动横幅副文本（默认回退 `--title`）——模板 server 启动时打 **stderr**（stdout 是 JSON-RPC 数据通道，日志混入会被客户端判污染帧）；`--no-banner` 关闭；`{{BANNER_TEXT}}` 占位符随生成器替换（12 → 15 tests）
+
 ## [0.4.0] - 2026-12-09
 
 主题发布：「Docker 交付」——生成的项目第一天就能 `docker build`。

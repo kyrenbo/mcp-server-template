@@ -34,6 +34,7 @@ TEXT_PLACEHOLDERS = {
     '{{AUTHOR}}': None,        # --author
     '{{YEAR}}': None,          # 当前年份
     '{{DESCRIPTION}}': None,   # --description
+    '{{BANNER_TEXT}}': None,   # --banner（server 启动横幅副文本）
 }
 
 
@@ -53,8 +54,11 @@ def render_text(text: str, placeholders: dict) -> str:
 
 def init_server(name: str, out: Path, author: str = 'your-name',
                 title: str = '', description: str = 'An MCP server',
-                year: str = '2026') -> Path:
+                year: str = '2026', banner: str = '') -> Path:
     """生成一个新 MCP server 项目到 out 目录。
+
+    Args:
+        banner: server 启动横幅副文本（空则回退 title）
 
     Returns:
         生成的项目根目录
@@ -70,6 +74,7 @@ def init_server(name: str, out: Path, author: str = 'your-name',
         '{{AUTHOR}}': author,
         '{{YEAR}}': year,
         '{{DESCRIPTION}}': description,
+        '{{BANNER_TEXT}}': banner or title,
     }
 
     # 项目目录保持用户输入的命名形式（如连字符仓库名），src 包名用合法标识符
@@ -124,6 +129,8 @@ def main() -> None:
     parser.add_argument('--author', default='your-name', help='作者名')
     parser.add_argument('--description', default='An MCP server built from mcp-server-template',
                         help='一句话描述')
+    parser.add_argument('--banner', default='',
+                        help='server 启动横幅副文本（默认用 --title）')
     parser.add_argument('--out', default='.', help='输出目录（默认当前目录）')
     args = parser.parse_args()
 
@@ -135,7 +142,8 @@ def main() -> None:
         parser.error('--name 必填（或使用 --list-examples 查看示例）')
 
     target = init_server(args.name, Path(args.out), author=args.author,
-                         title=args.title, description=args.description)
+                         title=args.title, description=args.description,
+                         banner=args.banner)
     print(f'[OK] 已生成: {target}')
     print('   下一步:')
     print(f'   cd {target.name}')

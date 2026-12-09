@@ -153,3 +153,27 @@ class TestListExamples:
             capture_output=True, text=True, timeout=60,
             encoding='utf-8', errors='replace', env=SUBPROCESS_ENV)
         assert result.returncode == 0
+
+
+class TestBanner:
+    """生成器 --banner 与模板启动横幅"""
+
+    def test_banner_defaults_to_title(self, generated):
+        """未传 --banner 时 {{BANNER_TEXT}} 回退为 title"""
+        content = (generated / 'src' / 'demo_server' / 'server.py').read_text(
+            encoding='utf-8')
+        assert 'Demo Server MCP server 启动：Demo Server' in content
+        assert '{{BANNER_TEXT}}' not in content
+
+    def test_no_banner_flag_present(self, generated):
+        content = (generated / 'src' / 'demo_server' / 'server.py').read_text(
+            encoding='utf-8')
+        assert '--no-banner' in content
+
+    def test_banner_prints_to_stderr_not_stdout(self):
+        """横幅必须打 stderr——stdout 是 JSON-RPC 数据通道（污染帧防线）"""
+        tpl = Path(__file__).resolve().parent.parent / (
+            'template/src/mcp_server_template_pkg/server.py')
+        text = tpl.read_text(encoding='utf-8')
+        assert 'file=_sys.stderr' in text
+        assert "print('传输 stdio" in text and 'file=_sys.stderr' in text
