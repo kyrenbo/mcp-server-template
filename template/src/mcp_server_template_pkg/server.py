@@ -207,11 +207,22 @@ def analyze_quote(symbol: str) -> str:
     return _analyze_quote_prompt_impl(symbol)
 
 
+def _print_banner() -> None:
+    """启动横幅打 stderr——stdout 是 JSON-RPC 数据通道，日志混入会被客户端判为污染帧"""
+    import sys as _sys
+    print(f'{{SERVER_TITLE}} MCP server 启动：{{BANNER_TEXT}}', file=_sys.stderr)
+    print('传输 stdio | 工具: echo, health, fetch_quote', file=_sys.stderr)
+
+
 def main() -> None:
     """命令行入口（stdio 传输）"""
     parser = argparse.ArgumentParser(description='{{SERVER_TITLE}} MCP Server')
     parser.add_argument('--version', action='version', version='%(prog)s 0.1.0')
-    parser.parse_args()
+    parser.add_argument('--no-banner', action='store_true',
+                        help='不打印启动横幅（脚本/自动化场景）')
+    args = parser.parse_args()
+    if not args.no_banner:
+        _print_banner()
     mcp.run()
 
 
