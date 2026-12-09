@@ -1,5 +1,6 @@
-# 发版自动化：推 v* tag 即构建 sdist/wheel 并附到 GitHub Release。
-# 不含 PyPI 上传（如需上架走手动 publish 流程，见 README/AGENTS）。
+# 发版自动化：推 v* tag 即打包 generator+template 离线 bundle 并附到 GitHub Release。
+# 仓库根不是可安装 Python 包（generator 是脚本、template 是模板树），不跑 python -m build；
+# 如需 PyPI 上传走手动 publish 流程，见 README/AGENTS。
 name: Release
 
 on:
@@ -8,33 +9,19 @@ on:
       - "v*"
 
 jobs:
-  build-release:
-    name: Build and attach distribution
+  bundle-release:
+    name: Pack generator bundle and attach
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Pack offline bundle (generator + template + docs)
+        run: |
+          mkdir -p dist
+          zip -r dist/mcp-server-template-bundle.zip generator template docs README.md LICENSE AGENTS.md
 
-      - name: Install build tool
-        run: python -m pip install build twine
-
-      - name: Build sdist and wheel
-        run: python -m build
-
-      - name: Check metadata
-        run: python -m twine check dist/*
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-
-      - name: Create GitHub Release with dist
+      - name: Create GitHub Release with bundle
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: dist/mcp-server-template-bundle.zip
           generate_release_notes: true
