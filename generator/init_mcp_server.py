@@ -31,11 +31,18 @@ EXAMPLES = [
 TEXT_PLACEHOLDERS = {
     '{{PKG_NAME}}': None,      # 运行时由 --name 填充
     '{{SERVER_TITLE}}': None,  # --title
-    '{{AUTHOR}}': None,        # --author
+    '{{AUTHOR}}': None,        # --author（首作者，Homepage URL 用）
+    '{{AUTHORS_LIST}}': None,  # --author 逗号分隔生成的 TOML authors 数组
     '{{YEAR}}': None,          # 当前年份
     '{{DESCRIPTION}}': None,   # --description
     '{{BANNER_TEXT}}': None,   # --banner（server 启动横幅副文本）
 }
+
+
+def _toml_authors(author: str) -> str:
+    """逗号分隔作者串 → TOML authors 数组字面量（单作者完全兼容旧写法）"""
+    names = [a.strip() for a in author.split(',') if a.strip()]
+    return '[' + ', '.join(f'{{ name = "{n}" }}' for n in names) + ']'
 
 
 def slugify(name: str) -> str:
@@ -71,7 +78,8 @@ def init_server(name: str, out: Path, author: str = 'your-name',
     placeholders = {
         '{{PKG_NAME}}': pkg,
         '{{SERVER_TITLE}}': title,
-        '{{AUTHOR}}': author,
+        '{{AUTHOR}}': author.split(',')[0].strip() if ',' in author else author,
+        '{{AUTHORS_LIST}}': _toml_authors(author),
         '{{YEAR}}': year,
         '{{DESCRIPTION}}': description,
         '{{BANNER_TEXT}}': banner or title,
