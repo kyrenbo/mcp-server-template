@@ -52,6 +52,9 @@ python generator/init_mcp_server.py \
     --banner "内网演示环境专用" \
     --out ../
 
+# 多作者项目：--author 逗号分隔（生成 pyproject authors 数组，Homepage 取首作者）
+python generator/init_mcp_server.py --name team-server --author alice,bob --out ../
+
 cd ../my-awesome-server
 pip install -e .[dev]
 pytest          # 全绿——你现在有一个通过协议测试的 MCP server
