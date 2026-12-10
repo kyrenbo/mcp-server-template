@@ -177,3 +177,38 @@ class TestBanner:
         text = tpl.read_text(encoding='utf-8')
         assert 'file=_sys.stderr' in text
         assert "print('传输 stdio" in text and 'file=_sys.stderr' in text
+
+
+@pytest.fixture(scope='module')
+def multi_author_project(tmp_path_factory):
+    """多作者生成（模块级共享，跑一次生成器）"""
+    out = tmp_path_factory.mktemp('gen-multi')
+    result = subprocess.run(
+        [sys.executable, str(GENERATOR), '--name', 'multi-author-server',
+         '--title', 'Multi Author Server', '--author', 'alice,bob,carol',
+         '--description', '多作者演示', '--out', str(out)],
+        timeout=60, **SUBPROCESS_KW)
+    assert result.returncode == 0, result.stderr
+    return out / 'multi-author-server'
+
+
+class TestMultiAuthor:
+    """--author 逗号分隔多作者（{{AUTHORS_LIST}} 占位符）"""
+
+    def test_authors_array_generated(self, multi_author_project):
+        pyproject = (multi_author_project / 'pyproject.toml').read_text(
+            encoding='utf-8')
+        assert '[{ name = "alice" }, { name = "bob" }, { name = "carol" }]' in pyproject
+        assert '{{AUTHORS_LIST}}' not in pyproject
+
+    def test_homepage_uses_first_author(self, multi_author_project):
+        """Homepage URL 的 {{AUTHOR}} = 首作者（单数位）"""
+        pyproject = (multi_author_project / 'pyproject.toml').read_text(
+            encoding='utf-8')
+        # PKG_NAME 经 slugify 为下划线形（既有行为）
+        assert 'github.com/alice/multi_author_server' in pyproject
+
+    def test_single_author_still_works(self, generated):
+        """单作者完全兼容旧写法（authors 数组单对象）"""
+        pyproject = (generated / 'pyproject.toml').read_text(encoding='utf-8')
+        assert 'authors = [{ name = "tester" }]' in pyproject

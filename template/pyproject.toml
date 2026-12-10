@@ -9,7 +9,7 @@ description = "{{DESCRIPTION}}"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "{{AUTHOR}}" }]
+authors = {{AUTHORS_LIST}}
 keywords = ["mcp", "model-context-protocol", "fastmcp", "ai-tools"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -35,7 +35,7 @@ dev = ["pytest>=7.0", "ruff>=0.4"]
 {{PKG_NAME}} = "{{PKG_NAME}}.server:main"
 
 [project.urls]
-Homepage = "https://github.com/{{AUTHOR}}/{{PKG_NAME}}"
+Homepage = "https://github.com/{{AUTHOR}}/{{PKG_NAME}}"   # {{AUTHOR}} = 首作者（多作者时）
 
 [tool.setuptools.packages.find]
 where = ["src"]
