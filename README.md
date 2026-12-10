@@ -92,7 +92,7 @@ pytest tests/ -q   # 6 个测试：生成结构/占位符清零/标识符合法�
 
 ## 🔄 版本历史
 
-当前版本 **v0.5.0「启动横幅」**（2026-12-10）——生成的 server 带身份横幅（stderr，可关）。
+当前版本 **v0.6.0「多作者」**（2026-12-10）——`--author alice,bob` 生成 TOML authors 数组，团队项目开箱即用。
 完整历史详见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 📄 许可证
