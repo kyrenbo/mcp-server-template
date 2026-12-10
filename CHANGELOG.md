@@ -2,8 +2,15 @@
 
 ## [Unreleased]
 
+（空——0.6.0 已定稿）
+
+## [0.6.0] - 2026-12-10
+
+主题发布：「多作者」——团队项目生成开箱即用。
+
 ### 新增
 - **生成器 `--author` 支持多作者**：逗号分隔（`--author alice,bob`）生成 TOML authors 数组（`{{AUTHORS_LIST}}` 新占位符）；Homepage URL 取首作者（`{{AUTHOR}}` 语义收紧为单数位）；单作者完全兼容旧写法；3 项测试
+- **release workflow**（上一轮入）：推 v* tag 自动打包 generator+template 离线 bundle 附 GitHub Release
 
 ## [0.5.0] - 2026-12-10
 
