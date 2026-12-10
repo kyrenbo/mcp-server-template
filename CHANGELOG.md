@@ -1,5 +1,10 @@
 # 更新日志
 
+## [Unreleased]
+
+### 新增
+- **生成器 `--author` 支持多作者**：逗号分隔（`--author alice,bob`）生成 TOML authors 数组（`{{AUTHORS_LIST}}` 新占位符）；Homepage URL 取首作者（`{{AUTHOR}}` 语义收紧为单数位）；单作者完全兼容旧写法；3 项测试
+
 ## [0.5.0] - 2026-12-10
 
 主题发布：「启动横幅」——生成的 server 带身份横幅，脚本场景可关。
