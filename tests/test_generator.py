@@ -212,3 +212,37 @@ class TestMultiAuthor:
         """单作者完全兼容旧写法（authors 数组单对象）"""
         pyproject = (generated / 'pyproject.toml').read_text(encoding='utf-8')
         assert 'authors = [{ name = "tester" }]' in pyproject
+
+
+class TestDryRun:
+    """--dry-run 预览清单：不落盘 + 清单与实际生成一致"""
+
+    def test_dry_run_does_not_create_directory(self, tmp_path):
+        result = subprocess.run(
+            [sys.executable, str(GENERATOR), '--name', 'no-ship-server',
+             '--out', str(tmp_path), '--dry-run'],
+            timeout=60, **SUBPROCESS_KW)
+        assert result.returncode == 0
+        assert 'DRY-RUN' in result.stdout
+        assert '14 个文件' in result.stdout
+        assert not (tmp_path / 'no-ship-server').exists()   # 未落盘
+
+    def test_dry_run_matches_actual_generation(self, tmp_path):
+        """dry-run 清单与实际生成的文件集合完全一致"""
+        import re
+        preview_out = tmp_path / 'preview'
+        result = subprocess.run(
+            [sys.executable, str(GENERATOR), '--name', 'match-server',
+             '--out', str(preview_out), '--dry-run'],
+            timeout=60, **SUBPROCESS_KW)
+        assert result.returncode == 0
+        previewed = set(re.findall(r'^\s{2}(\S+)$', result.stdout, re.M))
+
+        subprocess.run(
+            [sys.executable, str(GENERATOR), '--name', 'match-server',
+             '--out', str(preview_out)],
+            timeout=60, **SUBPROCESS_KW)
+        actual = {str(f.relative_to(preview_out / 'match-server'))
+                  for f in (preview_out / 'match-server').rglob('*')
+                  if f.is_file() and '__pycache__' not in f.parts}
+        assert previewed == actual
