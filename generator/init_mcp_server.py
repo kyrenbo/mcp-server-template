@@ -91,13 +91,7 @@ def init_server(name: str, out: Path, author: str = 'your-name',
         raise FileExistsError(f'目标目录已存在且非空: {target}')
 
     copied = 0
-    for src in sorted(TEMPLATE_DIR.rglob('*')):
-        rel = src.relative_to(TEMPLATE_DIR)
-        if src.is_dir():
-            continue
-        # 防御：跳过编译缓存等非模板产物（py_compile 意外生成会污染模板）
-        if '__pycache__' in rel.parts or src.suffix == '.pyc':
-            continue
+    for src, rel in _iter_template_files():
         # 物理包目录名 → 用户包名；文本占位符 → 用户值
         parts = [pkg if part == TEMPLATE_PKG_DIR else part for part in rel.parts]
         dest = target.joinpath(*parts)
@@ -109,6 +103,29 @@ def init_server(name: str, out: Path, author: str = 'your-name',
     if copied == 0:
         raise RuntimeError('模板目录为空，生成失败')
     return target
+
+
+def _iter_template_files():
+    """遍历模板文件（跳过目录与编译缓存），yield (绝对路径, 相对路径)"""
+    for src in sorted(TEMPLATE_DIR.rglob('*')):
+        rel = src.relative_to(TEMPLATE_DIR)
+        if src.is_dir():
+            continue
+        # 防御：跳过编译缓存等非模板产物（py_compile 意外生成会污染模板）
+        if '__pycache__' in rel.parts or src.suffix == '.pyc':
+            continue
+        yield src, rel
+
+
+def preview_files(name: str, out: Path) -> list[Path]:
+    """--dry-run 数据层：返回将要生成的文件清单（相对路径，不落盘）"""
+    pkg = slugify(name)
+    target = (out / name.strip()).resolve()
+    files = []
+    for _, rel in _iter_template_files():
+        parts = [pkg if part == TEMPLATE_PKG_DIR else part for part in rel.parts]
+        files.append(target.joinpath(*parts).relative_to(target))
+    return files
 
 
 def list_examples() -> None:
@@ -137,6 +154,8 @@ def main() -> None:
     parser.add_argument('--author', default='your-name', help='作者名')
     parser.add_argument('--description', default='An MCP server built from mcp-server-template',
                         help='一句话描述')
+    parser.add_argument('--dry-run', action='store_true',
+                        help='预览将生成的文件清单，不落盘')
     parser.add_argument('--banner', default='',
                         help='server 启动横幅副文本（默认用 --title）')
     parser.add_argument('--out', default='.', help='输出目录（默认当前目录）')
@@ -148,6 +167,14 @@ def main() -> None:
 
     if not args.name:
         parser.error('--name 必填（或使用 --list-examples 查看示例）')
+
+    if args.dry_run:
+        files = preview_files(args.name, Path(args.out))
+        print(f'[DRY-RUN] 将生成 {len(files)} 个文件到 {Path(args.out) / args.name}:')
+        for rel in files:
+            print(f'  {rel}')
+        print('未落盘。去掉 --dry-run 以实际生成。')
+        return
 
     target = init_server(args.name, Path(args.out), author=args.author,
                          title=args.title, description=args.description,
