@@ -91,13 +91,7 @@ def init_server(name: str, out: Path, author: str = 'your-name',
         raise FileExistsError(f'目标目录已存在且非空: {target}')
 
     copied = 0
-    for src in sorted(TEMPLATE_DIR.rglob('*')):
-        rel = src.relative_to(TEMPLATE_DIR)
-        if src.is_dir():
-            continue
-        # 防御：跳过编译缓存等非模板产物（py_compile 意外生成会污染模板）
-        if '__pycache__' in rel.parts or src.suffix == '.pyc':
-            continue
+    for src, rel in _iter_template_files():
         # 物理包目录名 → 用户包名；文本占位符 → 用户值
         parts = [pkg if part == TEMPLATE_PKG_DIR else part for part in rel.parts]
         dest = target.joinpath(*parts)
@@ -109,6 +103,29 @@ def init_server(name: str, out: Path, author: str = 'your-name',
     if copied == 0:
         raise RuntimeError('模板目录为空，生成失败')
     return target
+
+
+def _iter_template_files():
+    """遍历模板文件（跳过目录与编译缓存），yield (绝对路径, 相对路径)"""
+    for src in sorted(TEMPLATE_DIR.rglob('*')):
+        rel = src.relative_to(TEMPLATE_DIR)
+        if src.is_dir():
+            continue
+        # 防御：跳过编译缓存等非模板产物（py_compile 意外生成会污染模板）
+        if '__pycache__' in rel.parts or src.suffix == '.pyc':
+            continue
+        yield src, rel
+
+
+def preview_files(name: str, out: Path) -> list[Path]:
+    """--dry-run 数据层：返回将要生成的文件清单（相对路径，不落盘）"""
+    pkg = slugify(name)
+    target = (out / name.strip()).resolve()
+    files = []
+    for _, rel in _iter_template_files():
+        parts = [pkg if part == TEMPLATE_PKG_DIR else part for part in rel.parts]
+        files.append(target.joinpath(*parts).relative_to(target))
+    return files
 
 
 def list_examples() -> None:
