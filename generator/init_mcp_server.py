@@ -154,6 +154,8 @@ def main() -> None:
     parser.add_argument('--author', default='your-name', help='作者名')
     parser.add_argument('--description', default='An MCP server built from mcp-server-template',
                         help='一句话描述')
+    parser.add_argument('--dry-run', action='store_true',
+                        help='预览将生成的文件清单，不落盘')
     parser.add_argument('--banner', default='',
                         help='server 启动横幅副文本（默认用 --title）')
     parser.add_argument('--out', default='.', help='输出目录（默认当前目录）')
@@ -165,6 +167,14 @@ def main() -> None:
 
     if not args.name:
         parser.error('--name 必填（或使用 --list-examples 查看示例）')
+
+    if args.dry_run:
+        files = preview_files(args.name, Path(args.out))
+        print(f'[DRY-RUN] 将生成 {len(files)} 个文件到 {Path(args.out) / args.name}:')
+        for rel in files:
+            print(f'  {rel}')
+        print('未落盘。去掉 --dry-run 以实际生成。')
+        return
 
     target = init_server(args.name, Path(args.out), author=args.author,
                          title=args.title, description=args.description,
