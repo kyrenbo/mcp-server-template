@@ -64,6 +64,10 @@ pytest          # 全绿——你现在有一个通过协议测试的 MCP server
 docker build -t my-awesome-server .   # 可选：开箱即容器化（非 root、层缓存友好）
 ```
 
+> `--name` 规则：字母/数字开头，仅含字母、数字、连字符、下划线、点（如 `my-awesome-server`）。
+> 名字会拼进输出路径并成为目录名，含路径分隔符、`..`、Windows 保留设备名的取值会被
+> 直接拒绝（rc=2），生成内容永远只落在 `--out` 的直接下一层。
+
 接入 AI 客户端（Claude Desktop / Qoder / Cursor 等）：
 
 ```json
