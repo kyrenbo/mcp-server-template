@@ -246,3 +246,43 @@ class TestDryRun:
                   for f in (preview_out / 'match-server').rglob('*')
                   if f.is_file() and '__pycache__' not in f.parts}
         assert previewed == actual
+
+
+class TestProjectNameValidation:
+    """--name 会被拼进输出路径并成为目录名：路径逃逸必须封死
+
+    此前 `(out / name.strip()).resolve()` 放任任意字符串——`--name ../evil`
+    会把整棵项目树写到 out 之外。校验收口在 validate_project_name，
+    CLI（parser.error → rc=2）、init_server、preview_files 三处都从它过。
+    """
+
+    @pytest.mark.parametrize('bad', [
+        '../evil', 'a/b', 'a\b', 'D:/tmp', '..', '.', '/abs',
+        'name.', 'CON', 'aux', 'NUL', 'aux.txt', '',
+    ])
+    def test_rejects_unsafe_names(self, bad):
+        from generator.init_mcp_server import validate_project_name
+        with pytest.raises(ValueError):
+            validate_project_name(bad)
+
+    @pytest.mark.parametrize('good', ['my-awesome-server', 'foo_bar', 'pkg.v2', 'X1'])
+    def test_accepts_normal_names(self, good):
+        from generator.init_mcp_server import validate_project_name
+        assert validate_project_name(good) == good
+
+    def test_escape_name_writes_nothing_outside_out(self, tmp_path):
+        """逃逸名在数据层即被拒：out 之外（含父目录）什么都不落盘"""
+        from generator.init_mcp_server import init_server
+        with pytest.raises(ValueError, match='项目名不合法'):
+            init_server('../escape', tmp_path)
+        assert not (tmp_path.parent / 'escape').exists()
+
+    def test_cli_rejects_bad_name_rc2_and_writes_nothing(self, tmp_path):
+        """CLI 出口契约：不合法名 rc=2 + 中文原因；out 目录保持为空"""
+        result = subprocess.run(
+            [sys.executable, str(GENERATOR), '--name', '../evil',
+             '--out', str(tmp_path)],
+            timeout=60, **SUBPROCESS_KW)
+        assert result.returncode == 2
+        assert '项目名不合法' in result.stderr
+        assert list(tmp_path.iterdir()) == []

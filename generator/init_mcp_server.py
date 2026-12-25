@@ -45,6 +45,35 @@ def _toml_authors(author: str) -> str:
     return '[' + ', '.join(f'{{ name = "{n}" }}' for n in names) + ']'
 
 
+# 项目名的合法形态：字母/数字开头，仅含字母/数字/连字符/下划线/点。
+# --name 会被拼进输出路径并成为目录名——放任任意字符串等于把
+# `--name ../evil`、绝对路径、`a/b` 直接写穿 out 边界（路径逃逸）。
+_PROJECT_NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+# Windows 保留设备名（大小写不限，取首个点之前的部分比对；在 Windows 上
+# 建这些目录会被系统静默劫持到设备或直接失败）
+_WINDOWS_RESERVED = {'CON', 'PRN', 'AUX', 'NUL',
+                     *(f'COM{i}' for i in range(1, 10)),
+                     *(f'LPT{i}' for i in range(1, 10))}
+
+
+def validate_project_name(name: str) -> str:
+    """校验项目名并返回 strip 后的合法形态；不合法抛 ValueError。
+
+    CLI 层把它转成 parser.error（rc=2 + 中文提示）；init_server /
+    preview_files 都从这里过——堵住路径逃逸的唯一起点。
+    """
+    cleaned = (name or '').strip()
+    if not _PROJECT_NAME_RE.match(cleaned):
+        raise ValueError(
+            f'项目名不合法: {name!r}——仅允许字母/数字/连字符/下划线/点，'
+            '以字母或数字开头，不含路径分隔符')
+    if cleaned.endswith('.'):
+        raise ValueError(f'项目名不合法: {name!r}——不能以点结尾（Windows 目录名限制）')
+    if cleaned.split('.')[0].upper() in _WINDOWS_RESERVED:
+        raise ValueError(f'项目名不合法: {name!r}——是 Windows 保留设备名')
+    return cleaned
+
+
 def slugify(name: str) -> str:
     """仓库名 → 合法 Python 包名（小写、下划线）"""
     pkg = re.sub(r'[^a-z0-9_]+', '_', name.strip().lower()).strip('_')
@@ -65,6 +94,7 @@ def init_server(name: str, out: Path, author: str = 'your-name',
     """生成一个新 MCP server 项目到 out 目录。
 
     Args:
+        year: {{YEAR}} 占位符的值（LICENSE 版权年）；缺省取生成当年
         banner: server 启动横幅副文本（空则回退 title）
 
     Returns:
@@ -72,6 +102,7 @@ def init_server(name: str, out: Path, author: str = 'your-name',
     """
     if not TEMPLATE_DIR.is_dir():
         raise FileNotFoundError(f'模板目录不存在: {TEMPLATE_DIR}')
+    name = validate_project_name(name)
 
     pkg = slugify(name)
     title = title or name
@@ -85,8 +116,11 @@ def init_server(name: str, out: Path, author: str = 'your-name',
         '{{BANNER_TEXT}}': banner or title,
     }
 
-    # 项目目录保持用户输入的命名形式（如连字符仓库名），src 包名用合法标识符
-    target = (out / name.strip()).resolve()
+    # 项目目录保持用户输入的命名形式（如连字符仓库名），src 包名用合法标识符。
+    # 双保险：校验之外再确认目标就在 out 的直接下一层（不动 out 外任何路径）
+    target = (out / name).resolve()
+    if target.parent != Path(out).resolve():
+        raise ValueError(f'目标目录越界: {target}（必须在 {out} 的直接下一层）')
     if target.exists() and any(target.iterdir()):
         raise FileExistsError(f'目标目录已存在且非空: {target}')
 
@@ -119,8 +153,9 @@ def _iter_template_files():
 
 def preview_files(name: str, out: Path) -> list[Path]:
     """--dry-run 数据层：返回将要生成的文件清单（相对路径，不落盘）"""
+    name = validate_project_name(name)
     pkg = slugify(name)
-    target = (out / name.strip()).resolve()
+    target = (out / name).resolve()
     files = []
     for _, rel in _iter_template_files():
         parts = [pkg if part == TEMPLATE_PKG_DIR else part for part in rel.parts]
@@ -167,6 +202,11 @@ def main() -> None:
 
     if not args.name:
         parser.error('--name 必填（或使用 --list-examples 查看示例）')
+
+    try:
+        args.name = validate_project_name(args.name)
+    except ValueError as e:
+        parser.error(str(e))   # rc=2，错误信息附在 usage 之后
 
     if args.dry_run:
         files = preview_files(args.name, Path(args.out))
