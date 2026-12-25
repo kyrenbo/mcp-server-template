@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / 'template'
@@ -43,6 +44,11 @@ def _toml_authors(author: str) -> str:
     """逗号分隔作者串 → TOML authors 数组字面量（单作者完全兼容旧写法）"""
     names = [a.strip() for a in author.split(',') if a.strip()]
     return '[' + ', '.join(f'{{ name = "{n}" }}' for n in names) + ']'
+
+
+def _current_year() -> str:
+    """{{YEAR}} 的缺省值：生成当年的年份字符串（测试可 monkeypatch 冻结）"""
+    return str(date.today().year)
 
 
 # 项目名的合法形态：字母/数字开头，仅含字母/数字/连字符/下划线/点。
@@ -90,7 +96,7 @@ def render_text(text: str, placeholders: dict) -> str:
 
 def init_server(name: str, out: Path, author: str = 'your-name',
                 title: str = '', description: str = 'An MCP server',
-                year: str = '2026', banner: str = '') -> Path:
+                year: str | None = None, banner: str = '') -> Path:
     """生成一个新 MCP server 项目到 out 目录。
 
     Args:
@@ -111,7 +117,7 @@ def init_server(name: str, out: Path, author: str = 'your-name',
         '{{SERVER_TITLE}}': title,
         '{{AUTHOR}}': author.split(',')[0].strip() if ',' in author else author,
         '{{AUTHORS_LIST}}': _toml_authors(author),
-        '{{YEAR}}': year,
+        '{{YEAR}}': year or _current_year(),
         '{{DESCRIPTION}}': description,
         '{{BANNER_TEXT}}': banner or title,
     }

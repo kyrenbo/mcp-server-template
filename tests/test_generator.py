@@ -286,3 +286,24 @@ class TestProjectNameValidation:
         assert result.returncode == 2
         assert '项目名不合法' in result.stderr
         assert list(tmp_path.iterdir()) == []
+
+
+class TestYearPlaceholder:
+    """{{YEAR}}（LICENSE 版权行）：缺省必须是生成当年
+
+    此前写死 '2026'——跨年之后每个新项目的版权年都停在 2026。
+    时钟收口在 _current_year（可 monkeypatch 冻结），显式传 year 仍可覆盖。
+    """
+
+    def test_defaults_to_generation_year(self, tmp_path, monkeypatch):
+        from generator import init_mcp_server as gen
+        monkeypatch.setattr(gen, '_current_year', lambda: '2099')
+        target = gen.init_server('year-demo', tmp_path)
+        license_text = (target / 'LICENSE').read_text(encoding='utf-8')
+        assert 'Copyright (c) 2099' in license_text
+        assert '{{YEAR}}' not in license_text      # 占位符不允许残留
+
+    def test_explicit_year_still_overrides(self, tmp_path):
+        from generator.init_mcp_server import init_server
+        target = init_server('year-fixed', tmp_path, year='1999')
+        assert 'Copyright (c) 1999' in (target / 'LICENSE').read_text(encoding='utf-8')
