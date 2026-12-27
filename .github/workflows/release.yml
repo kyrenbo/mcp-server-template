@@ -21,7 +21,7 @@ jobs:
       - name: Pack offline bundle (generator + template + docs)
         run: |
           mkdir -p dist
-          zip -r dist/mcp-server-template-bundle.zip generator template docs README.md LICENSE AGENTS.md
+          zip -r dist/mcp-server-template-bundle.zip generator template docs README.md LICENSE AGENTS.md pyproject.toml CHANGELOG.md
 
       - name: Create GitHub Release with bundle
         uses: softprops/action-gh-release@v2
