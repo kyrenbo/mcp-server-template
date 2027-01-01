@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### 新增
+- **EXAMPLES 注册表守口**：`--list-examples` 是 agent 认识生成器的第一扇窗——清单里的能力必须真实存在于模板 server（名字唯一/逐个锚定 def/CLI 输出覆盖全表），此前只是注释约定，没有牙齿
+- **best-practices 第 10 条**：生成器入口是安全边界（`--name` 校验与清单守口的定位说明）
+
+### 文档
+- README English 段同步 v0.5–v0.7 关键能力（--banner / 多作者 --author / --dry-run / --name 加固 / {{YEAR}} 动态年份）；AGENTS 测试数量更新（6 → 40+）
+
+
 ### 修复
 - **发版离线包补上 `pyproject.toml` 和 `CHANGELOG.md`**：打包清单从第一版起就漏了这两个文件，拿到离线包的人看不到版本号和更新日志。生成器不读这两个文件，离线包的功能不受影响。
 
